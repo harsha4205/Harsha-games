@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>HARSHA GAMES</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#090b18">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b18;color:white;font-family:Arial;text-align:center}
+header{padding:12px;background:#10152c;border-bottom:2px solid #00ff9d}
+h1{color:#00ff9d;margin:5px;text-shadow:0 0 12px #00ff9d}
+.panel{padding:12px}
+select,button{padding:12px;border:0;border-radius:9px;font-weight:bold;margin:4px}
+select{background:#202b48;color:white}
+button{background:#00d98b;color:#06150e}
+#arena{width:100%;max-width:800px;height:auto;background:#151735;border:3px solid #00ff9d;border-radius:12px;touch-action:none}
+.bars{display:flex;gap:10px;padding:10px}
+.barbox{flex:1;background:#333;border:1px solid white;height:20px;border-radius:8px;overflow:hidden}
+.bar{height:100%;width:100%;background:#00ee77;transition:width .15s}
+#status{color:#ffdf4d;font-weight:bold;min-height:24px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px;max-width:600px;margin:auto}
+.controls button{font-size:17px;min-height:54px;touch-action:none}
+.move{background:#273a65;color:white}
+.attack{background:#d72d4e;color:white}
+.special{background:#9c48ee;color:white}
+#menu{padding:15px}
+#game{display:none}
+.small{color:#aaa;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🔥 HARSHA GAMES 🔥</h1>
+ULTIMATE FIGHTING ARENA
+</header>
+
+<div id="menu" class="panel">
+<h2>CHOOSE YOUR FIGHTER</h2>
+<select id="fighter">
+<option value="Ninja">🥷 Shadow Ninja</option>
+<option value="Warrior">⚔️ Fire Warrior</option>
+</select>
+<br>
+<h3>DIFFICULTY</h3>
+<select id="difficulty">
+<option value="easy">EASY</option>
+<option value="medium">MEDIUM</option>
+<option value="hard">HARD</option>
+</select>
+<br>
+<button onclick="begin()">START FIGHT</button>
+<p class="small">Defeat your enemies and reach the final Boss!</p>
+</div>
+
+<div id="game">
+<div class="bars">
+<div style="flex:1">YOU ❤️<div class="barbox"><div class="bar" id="health1"></div></div></div>
+<div style="flex:1">ENEMY ❤️<div class="barbox"><div class="bar" id="health2"></div></div></div>
+</div>
+<p id="status">ROUND 1 - FIGHT!</p>
+<canvas id="arena" width="800" height="380"></canvas>
+
+<div class="controls">
+<div>
+<button class="move" id="left">⬅️ LEFT</button>
+<button class="move" id="right">RIGHT ➡️</button>
+</div>
+<div>
+<button class="attack" onclick="hit('punch')">👊 PUNCH</button>
+<button class="attack" onclick="hit('kick')">🦵 KICK</button>
+<button class="special" onclick="hit('special')">⚡ SPECIAL</button>
+</div>
+</div>
+<button onclick="backMenu()">MAIN MENU</button>
+</div>
+
+<script>
+const canvas=document.getElementById("arena");
+const ctx=canvas.getContext("2d");
+let player,enemy,active=false,level=1,score=0;
+let keys={},lastTime=0,aiTimer=0;
+let difficulty="easy",character="Ninja";
+
+function fighter(x,color,name){
+ return {x:x,y:285,hp:100,color:color,name:name,attack:0,flash:0};
+}
+function begin(){
+ character=document.getElementById("fighter").value;
+ difficulty=document.getElementById("difficulty").value;
+ level=1;score=0;
+ document.getElementById("menu").style.display="none";
+ document.getElementById("game").style.display="block";
+ newRound();
+}
+function newRound(){
+ player=fighter(170,character==="Ninja"?"#00eaff":"#ff7a24",character);
+ enemy=fighter(630,level===3?"#ff2020":"#b94aff",level===3?"BOSS":"Enemy");
+ if(level===3)enemy.hp=180;
+ active=true;aiTimer=0;
+ updateBars();
+ document.getElementById("status").innerText=
+ "LEVEL "+level+" - "+(level===3?"BOSS FIGHT!":"FIGHT!");
+}
+function updateBars(){
+ document.getElementById("health1").style.width=player.hp+"%";
+ document.getElementById("health2").style.width=
+ (enemy.hp/(level===3?180:100)*100)+"%";
+}
+function hit(type){
+ if(!active)return;
+ let distance=Math.abs(player.x-enemy.x);
+ if(distance>145){
+ document.getElementById("status").innerText="MOVE CLOSER!";
+ return;
+ }
+ let damage=type==="punch"?10:type==="kick"?16:30;
+ if(type==="special"){
+ damage=30;
+ document.getElementById("status").innerText="⚡ SPECIAL ATTACK!";
+ }else{
+ document.getElementById("status").innerText=
+ type==="punch"?"👊 PUNCH!":"🦵 KICK!";
+ }
+ enemy.hp=Math.max(0,enemy.hp-damage);
+ player.attack=15;
+ updateBars();
+ checkWin();
+}
+function enemyHit(){
+ if(!active)return;
+ let distance=Math.abs(player.x-enemy.x);
+ if(distance<145){
+ let damage=difficulty==="easy"?5:difficulty==="medium"?9:13;
+ if(level===3)damage+=5;
+ player.hp=Math.max(0,player.hp-damage);
+ enemy.attack=15;
+ updateBars();
+ if(player.hp<=0){
+ active=false;
+ document.getElementById("status").innerText="💀 YOU LOST! SCORE: "+score;
+ }
+ }
+}
+function checkWin(){
+ if(enemy.hp<=0){
+ active=false;
+ score+=100*level;
+ if(level<3){
+ document.getElementById("status").innerText=
+ "🏆 LEVEL "+level+" COMPLETE! SCORE: "+score;
+ setTimeout(()=>{level++;newRound()},1800);
+ }else{
+ document.getElementById("status").innerText=
+ "🏆 HARSHA IS THE CHAMPION! SCORE: "+score;
+ }
+ }
+}
+function move(dir){
+ if(!active)return;
+ player.x=Math.max(35,Math.min(765,player.x+dir));
+}
+function drawFighter(f,flip){
+ ctx.save();
+ ctx.translate(f.x,f.y);
+ ctx.scale(flip?-1:1,1);
+ let c=f.flash>0?"white":f.color;
+ ctx.lineWidth=13;ctx.lineCap="round";
+ ctx.strokeStyle=c;
+ // legs
+ ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(-22,30);
+ ctx.moveTo(7,-8);ctx.lineTo(22,30);ctx.stroke();
+ // body
+ ctx.fillStyle=c;ctx.fillRect(-19,-95,38,78);
+ // arms
+ ctx.strokeStyle=c;ctx.lineWidth=11;
+ ctx.beginPath();ctx.moveTo(-15,-80);ctx.lineTo(-34,-45);
+ ctx.moveTo(15,-80);ctx.lineTo(34,-45);ctx.stroke();
+ // head
+ ctx.fillStyle="#ffd0a0";
+ ctx.beginPath();ctx.arc(0,-115,22,0,Math.PI*2);ctx.fill();
+ // mask
+ ctx.fillStyle=c;ctx.fillRect(-21,-125,42,13);
+ ctx.fillStyle="white";
+ ctx.fillRect(-11,-121,5,4);ctx.fillRect(6,-121,5,4);
+ if(f.attack>0){
+ ctx.strokeStyle="#ffe34c";ctx.lineWidth=9;
+ ctx.beginPath();ctx.moveTo(20,-75);ctx.lineTo(65,-75);ctx.stroke();
+ f.attack--;
+ }
+ ctx.restore();
+ if(f.flash>0)f.flash--;
+}
+function draw(){
+ ctx.clearRect(0,0,800,380);
+ let sky=ctx.createLinearGradient(0,0,0,380);
+ sky.addColorStop(0,"#161a46");
+ sky.addColorStop(1,"#65265e");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,800,380);
+ ctx.fillStyle="#29253d";ctx.fillRect(0,320,800,60);
+ ctx.strokeStyle="#00ffad";ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(0,320);ctx.lineTo(800,320);ctx.stroke();
+ for(let i=0;i<8;i++){
+ ctx.fillStyle="#292d55";
+ ctx.fillRect(i*110+10,210,45,110);
+ }
+ if(player&&enemy){
+ drawFighter(player,false);
+ drawFighter(enemy,true);
+ }
+}
+function loop(time){
+ let dt=Math.min((time-lastTime)/1000,0.05);
+ lastTime=time;
+ if(active){
+ let speed=240*dt;
+ if(keys.left)move(-speed);
+ if(keys.right)move(speed);
+ aiTimer+=dt;
+ if(aiTimer>(difficulty==="easy"?1.5:difficulty==="medium"?0.9:0.55)){
+ aiTimer=0;
+ if(Math.abs(enemy.x-player.x)>105){
+ enemy.x+=enemy.x>player.x?-35:35;
+ }else enemyHit();
+ }
+ }
+ draw();
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function holdButton(id,key){
+ let el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true});
+ el.addEventListener("pointerup",()=>keys[key]=false);
+ el.addEventListener("pointerleave",()=>keys[key]=false);
+ el.addEventListener("pointercancel",()=>keys[key]=false);
+}
+holdButton("left","left");
+holdButton("right","right");
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")keys.left=true;
+ if(e.key==="ArrowRight")keys.right=true;
+ if(e.key===" " )hit("punch");
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft")keys.left=false;
+ if(e.key==="ArrowRight")keys.right=false;
+});
+function backMenu(){
+ active=false;
+ document.getElementById("game").style.display="none";
+ document.getElementById("menu").style.display="block";
+}
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
+</script>
+</body>
+</html>
+
+
+
+
